@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shorten a link</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f5f7;font-family:system-ui,sans-serif;color:#1f2933;padding:16px}
+.card{background:#fff;width:100%;max-width:520px;padding:32px;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+h1{margin:0 0 6px;font-size:1.6rem}p.sub{margin:0 0 24px;color:#667}
+.row{display:flex;gap:8px}input{flex:1;min-width:0;padding:10px 12px;border:1px solid #cbd2d9;border-radius:8px;font-size:1rem}
+button{padding:10px 16px;border:0;border-radius:8px;background:#2f5bea;color:#fff;font-size:1rem;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+button.alt{background:#e4e7eb;color:#1f2933}
+#err{color:#b42318;background:#fef3f2;padding:10px 12px;border-radius:8px;margin-top:16px}
+#result{margin-top:24px}label{display:block;font-size:.85rem;color:#667;margin-bottom:6px}
+.empty{margin-top:24px;color:#889;font-size:.9rem}[hidden]{display:none!important}
+@media(max-width:420px){.row{flex-direction:column}}
+</style></head><body><main class="card">
+<h1>Shorten a link</h1><p class="sub">Paste a long URL and get a short one.</p>
+<form id="f" class="row"><input id="url" type="text" placeholder="https://example.com/page" aria-label="URL" autocomplete="off"><button id="go">Shorten</button></form>
+<div id="err" role="alert" hidden></div>
+<div class="empty" id="empty">Your short link will appear here.</div>
+<div id="result" hidden><label for="out">Short URL</label><div class="row"><input id="out" readonly><button id="copy" class="alt" type="button">Copy</button></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$('f').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const url=$('url').value.trim();
+ $('err').hidden=true;
+ if(!url){$('err').textContent='Please enter a URL.';$('err').hidden=false;return}
+ $('go').disabled=true;$('go').textContent='Shortening…';
+ try{
+  const r=await fetch('/api/links',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+  let d={};try{d=await r.json()}catch(_){}
+  if(r.ok&&d.shortUrl){$('out').value=d.shortUrl;$('result').hidden=false;$('empty').hidden=true;$('copy').textContent='Copy'}
+  else{$('result').hidden=true;$('empty').hidden=false;
+   $('err').textContent=r.status===400?'That URL is not valid. Enter an absolute http or https URL.':(d.error||'Something went wrong ('+r.status+').');$('err').hidden=false}
+ }catch(_){$('err').textContent='Network error. Please try again.';$('err').hidden=false}
+ $('go').disabled=false;$('go').textContent='Shorten';
+});
+$('copy').addEventListener('click',async()=>{
+ const o=$('out');o.select();
+ try{await navigator.clipboard.writeText(o.value)}catch(_){document.execCommand('copy')}
+ $('copy').textContent='Copied!';
+});
+</script></body></html>
